@@ -1,0 +1,104 @@
+(() => {
+  const panel = document.getElementById('rbPanel');
+  const launcher = document.getElementById('rbFab');
+  const header = panel?.querySelector('.rb-head');
+  const close = panel?.querySelector('#rbClose');
+  if (!header || !launcher || !close || header.querySelector('.rb-mini-grip')) return;
+
+  const bounds = window.visualViewport;
+  const gap = 10;
+  let position;
+  let drag;
+  let frame;
+  const grip = document.createElement('button');
+  grip.type = 'button';
+  grip.className = 'rb-mini-grip';
+  grip.textContent = '⠿';
+  grip.setAttribute('aria-label', '移動小幫手。用方向鍵移動，按 Home 回到預設位置');
+  header.prepend(grip);
+  panel.classList.add('rb-mini');
+
+  function fit() {
+    if (!panel.getClientRects().length) return;
+    const left = bounds?.offsetLeft ?? 0;
+    const top = bounds?.offsetTop ?? 0;
+    const width = bounds?.width ?? document.documentElement.clientWidth;
+    const height = bounds?.height ?? document.documentElement.clientHeight;
+    panel.style.setProperty('--rb-mini-space-x', Math.max(0, width - gap * 2) + 'px');
+    const keyboard = bounds && document.documentElement.clientHeight - bounds.height > 120 && bounds.scale === 1;
+    const reserved = keyboard ? 0 : Math.min(78, height * 0.15);
+    panel.style.setProperty('--rb-mini-space-y', Math.max(0, height - gap * 2 - reserved) + 'px');
+    const box = panel.getBoundingClientRect();
+    const bottom = top + height - gap - reserved;
+    const point = position ?? {x: left + width - gap - box.width, y: bottom - box.height};
+    panel.style.left = Math.max(left + gap, Math.min(left + width - gap - box.width, point.x)) + 'px';
+    panel.style.top = Math.max(top + gap, Math.min(bottom - box.height, point.y)) + 'px';
+  }
+
+  function scheduleFit() {
+    if (frame !== undefined) return;
+    frame = requestAnimationFrame(() => {
+      frame = undefined;
+      fit();
+    });
+  }
+
+  function moveFrom(box, dx, dy) {
+    position = {x: box.left + dx, y: box.top + dy};
+    fit();
+    const visible = panel.getBoundingClientRect();
+    position = {x: visible.left, y: visible.top};
+  }
+
+  header.addEventListener('pointerdown', event => {
+    const button = event.target.closest('button');
+    if (drag || !event.isPrimary || event.button !== 0 || (button && button !== grip)) return;
+    drag = {id: event.pointerId, x: event.clientX, y: event.clientY, box: panel.getBoundingClientRect()};
+    header.setPointerCapture(event.pointerId);
+  });
+  header.addEventListener('pointermove', event => {
+    if (drag?.id !== event.pointerId) return;
+    const x = event.clientX - drag.x;
+    const y = event.clientY - drag.y;
+    if (!drag.moved && Math.hypot(x, y) < 4) return;
+    drag.moved = true;
+    moveFrom(drag.box, x, y);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    header.addEventListener(type, event => {
+      if (drag?.id === event.pointerId) drag = undefined;
+    });
+  }
+
+  grip.addEventListener('keydown', event => {
+    const step = event.shiftKey ? 40 : 12;
+    const offset = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step]}[event.key];
+    if (event.key !== 'Home' && !offset) return;
+    event.preventDefault();
+    if (offset) moveFrom(panel.getBoundingClientRect(), ...offset);
+    else {
+      position = undefined;
+      fit();
+    }
+  });
+
+  function placeFocus() {
+    if (panel.contains(document.activeElement) || document.activeElement === document.body) {
+      launcher.focus({preventScroll: true});
+    }
+  }
+  close.setAttribute('aria-label', '收合兔兔小幫手');
+  close.addEventListener('click', placeFocus);
+  panel.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.defaultPrevented) close.click();
+  });
+
+  const monitor = new MutationObserver(scheduleFit);
+  monitor.observe(launcher, {attributes: true, attributeFilter: ['aria-expanded', 'class']});
+  monitor.observe(panel, {attributes: true, attributeFilter: ['class', 'hidden']});
+  new ResizeObserver(scheduleFit).observe(panel);
+  window.addEventListener('resize', scheduleFit);
+  bounds?.addEventListener('resize', scheduleFit);
+  bounds?.addEventListener('scroll', scheduleFit);
+  fit();
+})();

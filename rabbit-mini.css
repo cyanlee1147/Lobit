@@ -1,0 +1,47 @@
+#rbPanel.rb-mini {
+  right: auto;
+  bottom: auto;
+  box-sizing: border-box;
+  width: min(340px, var(--rb-mini-space-x, calc(100vw - 20px)));
+  height: min(378px, var(--rb-mini-space-y, calc(100dvh - 90px)));
+  min-height: 0;
+  max-height: none;
+  overscroll-behavior: contain;
+  overflow: auto;
+}
+#rbPanel.rb-mini .rb-head {
+  min-height: 48px;
+  padding: 4px 8px;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+#rbPanel.rb-mini .rb-head:active,
+#rbPanel .rb-mini-grip:active { cursor: grabbing; }
+#rbPanel .rb-mini-grip {
+  flex: 0 0 36px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 22px;
+  cursor: grab;
+  touch-action: none;
+}
+#rbPanel .rb-mini-grip:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+#rbPanel.rb-mini .rb-head-icon { width: 34px; height: 34px; }
+#rbPanel.rb-mini .rb-head-text { min-width: 0; }
+#rbPanel.rb-mini .rb-head-text span { font-size: 11px; }
+#rbPanel.rb-mini #rbLog { min-height: 36px; overscroll-behavior: contain; }
+#rbPanel.rb-mini #rbInput { min-width: 0; font-size: 16px; }
+#rbPanel.rb-mini #rbClose { flex-shrink: 0; min-width: 44px; min-height: 44px; }
+@media (max-width: 420px) {
+  #rbPanel.rb-mini { width: min(312px, var(--rb-mini-space-x, calc(100vw - 20px))); }
+  #rbPanel.rb-mini .rb-mode { min-height: 36px; padding-inline: 6px; }
+}
