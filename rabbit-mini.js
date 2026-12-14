@@ -19,7 +19,7 @@
   panel.classList.add('rb-mini');
 
   function fit() {
-    if (!panel.getClientRects().length) return;
+    if (panel.hidden || !panel.getClientRects().length) return;
     const left = bounds?.offsetLeft ?? 0;
     const top = bounds?.offsetTop ?? 0;
     const width = bounds?.width ?? document.documentElement.clientWidth;
@@ -34,6 +34,44 @@
     panel.style.left = Math.max(left + gap, Math.min(left + width - gap - box.width, point.x)) + 'px';
     panel.style.top = Math.max(top + gap, Math.min(bottom - box.height, point.y)) + 'px';
   }
+
+  function enableResize(side) {
+    const handle = document.createElement('div');
+    handle.className = 'rb-resize rb-resize-' + side;
+    handle.setAttribute('aria-hidden', 'true');
+    panel.append(handle);
+    let start;
+    handle.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      start = { id: event.pointerId, x: event.clientX, y: event.clientY, box: panel.getBoundingClientRect() };
+      handle.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    handle.addEventListener('pointermove', event => {
+      if (start?.id !== event.pointerId) return;
+      const { box } = start;
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
+      const viewportLeft = (bounds?.offsetLeft ?? 0) + gap;
+      const viewportTop = (bounds?.offsetTop ?? 0) + gap;
+      const viewportRight = viewportLeft + (bounds?.width ?? document.documentElement.clientWidth) - gap * 2;
+      const viewportBottom = viewportTop + parseFloat(panel.style.getPropertyValue('--rb-mini-space-y'));
+      const minWidth = Math.min(270, box.width);
+      const minHeight = Math.min(265, box.height);
+      let { left, right, top, bottom } = box;
+      if (side === 'left') left = Math.max(viewportLeft, Math.min(right - minWidth, left + dx));
+      if (side === 'right') right = Math.min(viewportRight, Math.max(left + minWidth, right + dx));
+      if (side === 'top') top = Math.max(viewportTop, Math.min(bottom - minHeight, top + dy));
+      if (side === 'bottom') bottom = Math.min(viewportBottom, Math.max(top + minHeight, bottom + dy));
+      position = { x: left, y: top };
+      panel.style.setProperty('--rb-user-width', (right - left) + 'px');
+      panel.style.setProperty('--rb-user-height', (bottom - top) + 'px');
+      fit();
+    });
+    handle.addEventListener('lostpointercapture', () => { start = undefined; });
+  }
+
+  for (const side of ['left', 'right', 'top', 'bottom']) enableResize(side);
 
   function scheduleFit() {
     if (frame !== undefined) return;
@@ -78,6 +116,8 @@
     if (offset) moveFrom(panel.getBoundingClientRect(), ...offset);
     else {
       position = undefined;
+      panel.style.removeProperty('--rb-user-width');
+      panel.style.removeProperty('--rb-user-height');
       fit();
     }
   });

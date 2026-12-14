@@ -2,8 +2,8 @@
   right: auto;
   bottom: auto;
   box-sizing: border-box;
-  width: min(340px, var(--rb-mini-space-x, calc(100vw - 20px)));
-  height: min(378px, var(--rb-mini-space-y, calc(100dvh - 90px)));
+  width: min(var(--rb-user-width, 340px), var(--rb-mini-space-x, calc(100vw - 20px)));
+  height: min(var(--rb-user-height, 378px), var(--rb-mini-space-y, calc(100dvh - 90px)));
   min-height: 0;
   max-height: none;
   overscroll-behavior: contain;
@@ -42,6 +42,21 @@
 #rbPanel.rb-mini #rbInput { min-width: 0; font-size: 16px; }
 #rbPanel.rb-mini #rbClose { flex-shrink: 0; min-width: 44px; min-height: 44px; }
 @media (max-width: 420px) {
-  #rbPanel.rb-mini { width: min(312px, var(--rb-mini-space-x, calc(100vw - 20px))); }
+  #rbPanel.rb-mini { width: min(var(--rb-user-width, 312px), var(--rb-mini-space-x, calc(100vw - 20px))); }
   #rbPanel.rb-mini .rb-mode { min-height: 36px; padding-inline: 6px; }
 }
+
+#rbPanel.rb-mini .rb-resize {
+  position: absolute;
+  z-index: 3;
+  touch-action: none;
+}
+#rbPanel.rb-mini .rb-resize-left,
+#rbPanel.rb-mini .rb-resize-right { top: 10px; bottom: 10px; width: 8px; cursor: ew-resize; }
+#rbPanel.rb-mini .rb-resize-top,
+#rbPanel.rb-mini .rb-resize-bottom { left: 10px; right: 10px; height: 8px; cursor: ns-resize; }
+#rbPanel.rb-mini .rb-resize-left { left: 0; }
+#rbPanel.rb-mini .rb-resize-right { right: 0; }
+#rbPanel.rb-mini .rb-resize-top { top: 0; }
+#rbPanel.rb-mini .rb-resize-bottom { bottom: 0; }
+#rbPanel.rb-mini .rb-resize:active { background: rgba(116, 89, 61, .16); }
