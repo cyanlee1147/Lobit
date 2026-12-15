@@ -59,10 +59,10 @@
       const minWidth = Math.min(270, box.width);
       const minHeight = Math.min(265, box.height);
       let { left, right, top, bottom } = box;
-      if (side === 'left') left = Math.max(viewportLeft, Math.min(right - minWidth, left + dx));
-      if (side === 'right') right = Math.min(viewportRight, Math.max(left + minWidth, right + dx));
-      if (side === 'top') top = Math.max(viewportTop, Math.min(bottom - minHeight, top + dy));
-      if (side === 'bottom') bottom = Math.min(viewportBottom, Math.max(top + minHeight, bottom + dy));
+      if (side.includes('left')) left = Math.max(viewportLeft, Math.min(right - minWidth, left + dx));
+      if (side.includes('right')) right = Math.min(viewportRight, Math.max(left + minWidth, right + dx));
+      if (side.includes('top')) top = Math.max(viewportTop, Math.min(bottom - minHeight, top + dy));
+      if (side.includes('bottom')) bottom = Math.min(viewportBottom, Math.max(top + minHeight, bottom + dy));
       position = { x: left, y: top };
       panel.style.setProperty('--rb-user-width', (right - left) + 'px');
       panel.style.setProperty('--rb-user-height', (bottom - top) + 'px');
@@ -71,7 +71,7 @@
     handle.addEventListener('lostpointercapture', () => { start = undefined; });
   }
 
-  for (const side of ['left', 'right', 'top', 'bottom']) enableResize(side);
+  for (const side of ['left', 'right', 'top', 'bottom', 'top-left', 'top-right', 'bottom-left', 'bottom-right']) enableResize(side);
 
   function scheduleFit() {
     if (frame !== undefined) return;

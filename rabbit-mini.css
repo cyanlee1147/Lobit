@@ -60,3 +60,15 @@
 #rbPanel.rb-mini .rb-resize-top { top: 0; }
 #rbPanel.rb-mini .rb-resize-bottom { bottom: 0; }
 #rbPanel.rb-mini .rb-resize:active { background: rgba(116, 89, 61, .16); }
+
+#rbPanel.rb-mini [class*="rb-resize-top-"],
+#rbPanel.rb-mini [class*="rb-resize-bottom-"] { width: 22px; height: 22px; z-index: 4; }
+#rbPanel.rb-mini .rb-resize-top-left { top: 0; left: 0; cursor: nwse-resize; }
+#rbPanel.rb-mini .rb-resize-top-right { top: 0; right: 0; cursor: nesw-resize; }
+#rbPanel.rb-mini .rb-resize-bottom-left { bottom: 0; left: 0; cursor: nesw-resize; }
+#rbPanel.rb-mini .rb-resize-bottom-right { bottom: 0; right: 0; cursor: nwse-resize; }
+#rbPanel.rb-mini .rb-resize-bottom-right::after {
+  content: ""; position: absolute; right: 5px; bottom: 5px; width: 9px; height: 9px;
+  border-right: 2px solid #927e5e; border-bottom: 2px solid #927e5e;
+  border-bottom-right-radius: 3px;
+}
