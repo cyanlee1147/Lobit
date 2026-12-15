@@ -19,20 +19,37 @@
   panel.classList.add('rb-mini');
 
   function fit() {
-    if (panel.hidden || !panel.getClientRects().length) return;
     const left = bounds?.offsetLeft ?? 0;
     const top = bounds?.offsetTop ?? 0;
     const width = bounds?.width ?? document.documentElement.clientWidth;
     const height = bounds?.height ?? document.documentElement.clientHeight;
+    const launcherWidth = launcher.offsetWidth;
+    const launcherHeight = launcher.offsetHeight;
+    const overlap = 8;
+    if (panel.hidden) {
+      if (launcher.style.left) {
+        const x = parseFloat(launcher.style.left);
+        const y = parseFloat(launcher.style.top);
+        launcher.style.left = Math.max(left + gap, Math.min(left + width - gap - launcherWidth, x)) + 'px';
+        launcher.style.top = Math.max(top + gap, Math.min(top + height - gap - launcherHeight, y)) + 'px';
+      }
+      return;
+    }
     panel.style.setProperty('--rb-mini-space-x', Math.max(0, width - gap * 2) + 'px');
     const keyboard = bounds && document.documentElement.clientHeight - bounds.height > 120 && bounds.scale === 1;
-    const reserved = keyboard ? 0 : Math.min(78, height * 0.15);
+    const reserved = launcherHeight - overlap + (keyboard ? 0 : Math.min(20, height * 0.04));
     panel.style.setProperty('--rb-mini-space-y', Math.max(0, height - gap * 2 - reserved) + 'px');
-    const box = panel.getBoundingClientRect();
+    const panelWidth = panel.offsetWidth;
+    const panelHeight = panel.offsetHeight;
     const bottom = top + height - gap - reserved;
-    const point = position ?? {x: left + width - gap - box.width, y: bottom - box.height};
-    panel.style.left = Math.max(left + gap, Math.min(left + width - gap - box.width, point.x)) + 'px';
-    panel.style.top = Math.max(top + gap, Math.min(bottom - box.height, point.y)) + 'px';
+    const point = position ?? {x: left + width - gap - panelWidth, y: bottom - panelHeight};
+    const x = Math.max(left + gap, Math.min(left + width - gap - panelWidth, point.x));
+    const y = Math.max(top + gap, Math.min(bottom - panelHeight, point.y));
+    panel.style.left = x + 'px';
+    panel.style.top = y + 'px';
+    if (!launcher.classList.contains('rb-attached')) launcher.classList.add('rb-attached');
+    launcher.style.left = Math.max(left + gap, x + panelWidth - launcherWidth) + 'px';
+    launcher.style.top = (y + panelHeight - overlap) + 'px';
   }
 
   function enableResize(side) {

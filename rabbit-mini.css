@@ -72,3 +72,9 @@
   border-right: 2px solid #927e5e; border-bottom: 2px solid #927e5e;
   border-bottom-right-radius: 3px;
 }
+
+#rbFab.rb-attached {
+  right: auto;
+  bottom: auto;
+  z-index: 62;
+}
