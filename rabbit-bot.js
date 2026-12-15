@@ -186,7 +186,7 @@
   $('#rbAiTab').addEventListener('click', () => switchView(true));
 
   const applyOverlayColor = $('#rbApplyOverlayColor');
-  if (/Android/i.test(navigator.userAgent)) {
+  if (/Android|Windows/i.test(navigator.userAgent)) {
     applyOverlayColor.hidden = false;
     applyOverlayColor.href = 'lobit-rabbit://appearance/color?value=' + encodeURIComponent(color);
   }
