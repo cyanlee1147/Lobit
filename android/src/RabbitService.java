@@ -1,5 +1,7 @@
 package io.github.cyanlee1147.lobit.overlay;
 
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.app.*;
 import android.content.*;
 import android.content.pm.ServiceInfo;
@@ -31,6 +33,14 @@ public final class RabbitService extends Service {
     private EditText search;
     private JSONArray entries = new JSONArray();
     private boolean expanded;
+    private boolean touchingRabbit;
+    private ImageView rabbitArt;
+    private ObjectAnimator hop;
+    private final Handler animationHandler = new Handler(Looper.getMainLooper());
+    private final Runnable showFace = () -> resetRabbitArt();
+    private final Runnable showFullRabbit = () -> playHops();
+    private static final int RABBIT_WIDTH = 58;
+    private static final int RABBIT_HEIGHT = 70;
 
     @Override public IBinder onBind(Intent intent) { return null; }
 
@@ -78,17 +88,20 @@ public final class RabbitService extends Service {
         createCard();
         card.setVisibility(View.GONE);
 
-        ImageView rabbit = new ImageView(this);
-        rabbit.setImageResource(R.drawable.lobit_rabbit);
-        rabbit.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        FrameLayout rabbit = new FrameLayout(this);
+        rabbitArt = new ImageView(this);
+        rabbitArt.setImageResource(R.drawable.lobit_rabbit);
+        rabbitArt.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        FrameLayout.LayoutParams artSize = new FrameLayout.LayoutParams(dp(RABBIT_WIDTH), dp(RABBIT_WIDTH), Gravity.BOTTOM);
+        rabbit.addView(rabbitArt, artSize);
         rabbit.setContentDescription("開啟或收起兔兔知識庫");
         rabbit.setClickable(true);
         rabbit.setFocusable(true);
-        root.addView(rabbit, new LinearLayout.LayoutParams(dp(58), dp(58)));
+        root.addView(rabbit, new LinearLayout.LayoutParams(dp(RABBIT_WIDTH), dp(RABBIT_HEIGHT)));
         rabbit.setOnClickListener(view -> setExpanded(!expanded));
         attachDrag(rabbit);
 
-        params = new WindowManager.LayoutParams(dp(58), dp(58),
+        params = new WindowManager.LayoutParams(dp(RABBIT_WIDTH), dp(RABBIT_HEIGHT),
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, overlayFlags(false), PixelFormat.TRANSLUCENT);
         params.gravity = Gravity.TOP | Gravity.LEFT;
         params.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
@@ -97,6 +110,7 @@ public final class RabbitService extends Service {
         params.y = area.height() / 2;
         windows.addView(root, params);
         running = true;
+        scheduleHop();
     }
 
     private void createCard() {
@@ -192,6 +206,8 @@ public final class RabbitService extends Service {
         int right = params.x + params.width;
         int bottom = params.y + params.height;
         expanded = open;
+        resetRabbitArt();
+        scheduleHop();
         card.setVisibility(open ? View.VISIBLE : View.GONE);
         root.setFocusableInTouchMode(open);
         if (open) root.requestFocus();
@@ -215,6 +231,9 @@ public final class RabbitService extends Service {
             @Override public boolean onTouch(View view, android.view.MotionEvent e) {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
+                        touchingRabbit = true;
+                        resetRabbitArt();
+                        scheduleHop();
                         x = e.getRawX(); y = e.getRawY(); left = params.x; top = params.y; dragged = false;
                         return true;
                     case MotionEvent.ACTION_MOVE:
@@ -223,15 +242,49 @@ public final class RabbitService extends Service {
                         if (dragged) { params.x = left + dx; params.y = top + dy; position(); }
                         return true;
                     case MotionEvent.ACTION_UP:
+                        touchingRabbit = false;
                         if (!dragged) view.performClick();
+                        scheduleHop();
                         return true;
                     case MotionEvent.ACTION_CANCEL:
+                        touchingRabbit = false;
+                        scheduleHop();
                         return true;
                     default: return false;
                 }
             }
         });
     }
+    private void scheduleHop() {
+        animationHandler.removeCallbacks(showFullRabbit);
+        if (!expanded && !touchingRabbit && ValueAnimator.areAnimatorsEnabled()) {
+            animationHandler.postDelayed(showFullRabbit, 18000);
+        }
+    }
+
+    private void playHops() {
+        if (expanded || touchingRabbit || !ValueAnimator.areAnimatorsEnabled()) return;
+        rabbitArt.setImageResource(R.drawable.lobit_rabbit_full);
+        hop = ObjectAnimator.ofFloat(rabbitArt, View.TRANSLATION_Y,
+            0f, -dp(10), 0f, -dp(7), 0f);
+        hop.setDuration(900);
+        hop.start();
+        animationHandler.postDelayed(showFace, 2400);
+        scheduleHop();
+    }
+
+    private void resetRabbitArt() {
+        animationHandler.removeCallbacks(showFace);
+        if (hop != null) {
+            hop.cancel();
+            hop = null;
+        }
+        if (rabbitArt != null) {
+            rabbitArt.setTranslationY(0);
+            rabbitArt.setImageResource(R.drawable.lobit_rabbit);
+        }
+    }
+
     private Rect screen() {
         if (Build.VERSION.SDK_INT >= 30) return windows.getCurrentWindowMetrics().getBounds();
         android.util.DisplayMetrics metrics = new android.util.DisplayMetrics();
@@ -240,8 +293,8 @@ public final class RabbitService extends Service {
     }
     private void adjustSize() {
         Rect area = screen();
-        params.width = Math.min(dp(expanded ? 330 : 58), area.width());
-        params.height = Math.min(dp(expanded ? 408 : 58), Math.max(dp(58), area.height() - dp(68)));
+        params.width = Math.min(dp(expanded ? 330 : RABBIT_WIDTH), area.width());
+        params.height = Math.min(dp(expanded ? 420 : RABBIT_HEIGHT), Math.max(dp(RABBIT_HEIGHT), area.height() - dp(68)));
     }
     private void position() {
         Rect area = screen();
@@ -256,6 +309,8 @@ public final class RabbitService extends Service {
     }
     @Override public void onDestroy() {
         running = false;
+        animationHandler.removeCallbacks(showFullRabbit);
+        resetRabbitArt();
         if (root != null && root.isAttachedToWindow()) windows.removeView(root);
         super.onDestroy();
     }
