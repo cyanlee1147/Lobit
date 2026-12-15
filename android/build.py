@@ -17,12 +17,14 @@ with tempfile.TemporaryDirectory(prefix='lobit-android-') as tmp:
     resources = build / 'resources.zip'
     run(tools / 'aapt2.exe', 'compile', '--dir', root / 'res', '-o', resources)
     unsigned = build / 'unsigned.apk'
-    run(tools / 'aapt2.exe', 'link', '-I', android, '--manifest', root / 'AndroidManifest.xml',
+    generated = build / 'generated'
+    generated.mkdir()
+    run(tools / 'aapt2.exe', 'link', '-I', android, '--java', generated, '--manifest', root / 'AndroidManifest.xml',
         '-A', assets, '-o', unsigned, resources)
     classes = build / 'classes'
     classes.mkdir()
     run(jdk / 'javac.exe', '-encoding', 'UTF-8', '--release', '8', '-classpath', android,
-        '-d', classes, *sorted((root / 'src').glob('*.java')))
+        '-d', classes, *sorted((root / 'src').glob('*.java')), *sorted(generated.rglob('R.java')))
     run(jdk / 'java.exe', '-cp', tools / 'lib' / 'd8.jar', 'com.android.tools.r8.D8', '--release',
         '--min-api', '26', '--lib', android, '--output', build, *sorted(classes.rglob('*.class')))
     with zipfile.ZipFile(unsigned, 'a', compression=zipfile.ZIP_DEFLATED) as apk:

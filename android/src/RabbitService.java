@@ -78,12 +78,10 @@ public final class RabbitService extends Service {
         createCard();
         card.setVisibility(View.GONE);
 
-        TextView rabbit = new TextView(this);
-        rabbit.setText("🐰");
-        rabbit.setTextSize(34);
-        rabbit.setGravity(Gravity.CENTER);
+        ImageView rabbit = new ImageView(this);
+        rabbit.setImageResource(R.drawable.lobit_rabbit);
+        rabbit.setScaleType(ImageView.ScaleType.FIT_CENTER);
         rabbit.setContentDescription("開啟或收起兔兔知識庫");
-        rabbit.setBackground(surface(0xffffedd2, 0xffe4c299, 30));
         rabbit.setClickable(true);
         rabbit.setFocusable(true);
         root.addView(rabbit, new LinearLayout.LayoutParams(dp(58), dp(58)));
