@@ -1,4 +1,4 @@
-const CACHE='lobit-local-desktop-reopen-v1';
+const CACHE='lobit-local-desktop-reopen-v2';
 const SHELL=['./','./index.html','./app.js','./local-db.js','./config.js','./rabbit-bot.js','./rabbit-bot.css','./rabbit-knowledge.json','./rabbit-mini.css','./rabbit-mini.js','./mobile-install.js','./privacy.html','./manifest.json','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('lobit-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
