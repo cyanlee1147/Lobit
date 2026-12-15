@@ -67,3 +67,15 @@
 .rb-note{margin:0;padding:0 12px 10px;font-size:11px;color:var(--ink-faint,#9C9384);text-align:center}
 .rb-gate{margin:auto;text-align:center;padding:20px;color:var(--ink-soft,#6C6355);font-size:14px}
 .rb-gate button{margin-top:10px}
+
+#rbPanel .rb-ai-view { display: contents; }
+#rbPanel .rb-ai-view[hidden], #rbPanel .rb-knowledge[hidden] { display: none; }
+#rbPanel .rb-views { padding-bottom: 6px; }
+#rbPanel .rb-knowledge { flex: 1; min-height: 0; overflow: auto; padding: 10px 14px 14px; }
+#rbPanel .rb-knowledge label { display: block; font-weight: 700; font-size: 14px; }
+#rbPanel .rb-knowledge input { width: 100%; box-sizing: border-box; margin: 5px 0; padding: 8px 10px; border: 1px solid #d7c7ad; border-radius: 12px; font-size: 16px; background: #fffdf8; }
+#rbPanel #rbKnowledgeStatus { font-size: 12px; margin: 3px 0 8px; }
+#rbPanel .rb-knowledge details { margin: 6px 0; padding: 7px 9px; border-radius: 10px; background: #faf5eb; font-size: 14px; }
+#rbPanel .rb-knowledge summary { cursor: pointer; font-weight: 650; }
+#rbPanel .rb-knowledge details p { margin: 6px 0; }
+#rbPanel .rb-knowledge-urgent summary { color: #8e382b; }

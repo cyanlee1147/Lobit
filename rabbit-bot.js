@@ -74,6 +74,17 @@
       <small>選擇小幫手顏色</small>
       ${COLORS.map((c) => `<button type="button" class="rb-swatch" role="radio" data-color="${c.id}" aria-checked="${c.id === color}">${bunny(c.id)}${c.label}</button>`).join('')}
     </div>
+    <div class="rb-modes rb-views" role="group" aria-label="兔兔問答方式">
+      <button type="button" class="rb-mode" id="rbKnowledgeTab" aria-pressed="true">兔兔知識庫</button>
+      <button type="button" class="rb-mode" id="rbAiTab" aria-pressed="false">AI 問答</button>
+    </div>
+    <section class="rb-knowledge" id="rbKnowledge" aria-label="兔兔知識庫">
+      <label for="rbKnowledgeInput">搜尋照護問題</label>
+      <input id="rbKnowledgeInput" type="search" placeholder="例如：不吃、便盆、傷口" maxlength="100">
+      <p id="rbKnowledgeStatus" role="status"></p>
+      <div id="rbKnowledgeResults"></div>
+    </section>
+    <div class="rb-ai-view" id="rbAiView" hidden>
     <div class="rb-modes" role="group" aria-label="問題類型">
       ${Object.entries(MODES).map(([k, m]) => `<button type="button" class="rb-mode" data-mode="${k}" aria-pressed="${k === mode}">${m.label}</button>`).join('')}
     </div>
@@ -85,11 +96,83 @@
       <textarea id="rbInput" rows="1" maxlength="1500" placeholder="輸入問題…"></textarea>
       <button type="submit" class="rb-iconbtn rb-send" id="rbSend" aria-label="送出">${icon.send}</button>
     </form>
-    <p class="rb-note">問題與照片會傳送至 Gemini；只接受兔子相關問題，無關或服務失敗不扣次數。AI 不能取代獸醫。</p>`;
+    <p class="rb-note">問題與照片會傳送至 Gemini；只接受兔子相關問題，無關或服務失敗不扣次數。AI 不能取代獸醫。</p></div>`;
 
   document.body.append(panel, fab);
   const $ = (s) => panel.querySelector(s);
   const log = $('#rbLog'), input = $('#rbInput'), file = $('#rbFile');
+
+  let knowledge;
+  let loadingKnowledge = false;
+  const search = $('#rbKnowledgeInput');
+  const status = $('#rbKnowledgeStatus');
+  const results = $('#rbKnowledgeResults');
+
+  function showKnowledge() {
+    if (!knowledge) return;
+    const terms = search.value.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+    const matches = knowledge.map((entry) => {
+      const title = entry.question.toLocaleLowerCase();
+      const keywords = [entry.category, ...entry.tags].join(' ').toLocaleLowerCase();
+      const body = entry.answer.toLocaleLowerCase();
+      const score = terms.reduce((total, term) => total +
+        (title.includes(term) ? 5 : keywords.includes(term) ? 3 : body.includes(term) ? 1 : 0), 0);
+      return { entry, score };
+    }).filter(({ score }) => !terms.length || score > 0).sort((a, b) => b.score - a.score);
+    status.textContent = matches.length ? `共 ${matches.length} 筆，點問題查看答案` : '找不到相符問題，試試更短的關鍵字。';
+    results.replaceChildren(...matches.map(({ entry }) => {
+      const card = document.createElement('details');
+      const title = document.createElement('summary');
+      title.textContent = (entry.urgency === 'urgent' ? '緊急就醫 · ' : '') + entry.question;
+      if (entry.urgency === 'urgent') card.className = 'rb-knowledge-urgent';
+      const answer = document.createElement('p');
+      answer.textContent = entry.answer;
+      const source = document.createElement('a');
+      source.href = entry.source_url;
+      source.target = '_blank';
+      source.rel = 'noopener noreferrer';
+      source.textContent = '查看資料來源';
+      card.append(title, answer);
+      if (source.protocol === 'https:') card.append(source);
+      return card;
+    }));
+  }
+
+  async function loadKnowledge() {
+    if (knowledge || loadingKnowledge) return;
+    loadingKnowledge = true;
+    status.textContent = '正在載入知識庫…';
+    try {
+      const response = await fetch(new URL('./rabbit-knowledge.json', location.href));
+      if (!response.ok) throw new Error('Knowledge unavailable');
+      const data = await response.json();
+      if (!Array.isArray(data.entries)) throw new Error('Invalid knowledge data');
+      knowledge = data.entries;
+      showKnowledge();
+    } catch {
+      status.textContent = '知識庫暫時無法載入。收起後重新開啟可再試。';
+    } finally {
+      loadingKnowledge = false;
+    }
+  }
+
+  function activateAi() {
+    void refreshQuota();
+    if (!log.childElementCount) greet();
+  }
+
+  function switchView(ai) {
+    $('#rbKnowledge').hidden = ai;
+    $('#rbAiView').hidden = !ai;
+    $('#rbKnowledgeTab').setAttribute('aria-pressed', String(!ai));
+    $('#rbAiTab').setAttribute('aria-pressed', String(ai));
+    if (ai) activateAi();
+    else void loadKnowledge();
+  }
+
+  search.addEventListener('input', showKnowledge);
+  $('#rbKnowledgeTab').addEventListener('click', () => switchView(false));
+  $('#rbAiTab').addEventListener('click', () => switchView(true));
 
   // ---------- 顏色 ----------
   function setColor(next) {
@@ -111,7 +194,10 @@
     fab.classList.toggle('rb-open', open);
     fab.setAttribute('aria-expanded', String(open));
     fab.setAttribute('aria-label', open ? '關閉兔兔小幫手' : '開啟兔兔小幫手');
-    if (open) { void refreshQuota(); if (!log.childElementCount) greet(); setTimeout(() => input.focus(), 50); }
+    if (open) {
+      if ($('#rbAiView').hidden) void loadKnowledge();
+      else activateAi();
+    }
   }
   fab.addEventListener('click', () => toggle());
   $('#rbClose').addEventListener('click', () => toggle(false));
@@ -120,11 +206,11 @@
   // ---------- 模式 ----------
   function setMode(next, quiet = false) {
     mode = next;
-    panel.querySelectorAll('.rb-mode').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === next)));
+    panel.querySelectorAll('#rbAiView .rb-mode').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === next)));
     input.placeholder = MODES[next].hint;
     if (!quiet) addSuggestions();
   }
-  panel.querySelector('.rb-modes').addEventListener('click', (e) => { const b = e.target.closest('.rb-mode'); if (b && b.dataset.mode !== mode) setMode(b.dataset.mode); });
+  panel.querySelector('#rbAiView .rb-modes').addEventListener('click', (e) => { const b = e.target.closest('.rb-mode'); if (b && b.dataset.mode !== mode) setMode(b.dataset.mode); });
 
   // ---------- 訊息 ----------
   function md(text) {
