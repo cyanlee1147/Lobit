@@ -42,6 +42,30 @@ public final class RabbitService extends Service {
     private static final int RABBIT_WIDTH = 58;
     private static final int RABBIT_HEIGHT = 70;
 
+    private SharedPreferences appearance;
+    private boolean fullBody;
+    private final SharedPreferences.OnSharedPreferenceChangeListener onAppearanceChanged = (prefs, key) -> {
+        if (MainActivity.COLOR.equals(key)) updateRabbitArt();
+    };
+
+    @Override public void onCreate() {
+        super.onCreate();
+        appearance = getSharedPreferences(MainActivity.APPEARANCE, MODE_PRIVATE);
+        appearance.registerOnSharedPreferenceChangeListener(onAppearanceChanged);
+    }
+
+    private void updateRabbitArt() {
+        if (rabbitArt == null) return;
+        int drawable;
+        switch (appearance.getString(MainActivity.COLOR, "brown")) {
+            case "white": drawable = fullBody ? R.drawable.lobit_rabbit_full_white : R.drawable.lobit_rabbit_white; break;
+            case "gray": drawable = fullBody ? R.drawable.lobit_rabbit_full_gray : R.drawable.lobit_rabbit_gray; break;
+            case "black": drawable = fullBody ? R.drawable.lobit_rabbit_full_black : R.drawable.lobit_rabbit_black; break;
+            default: drawable = fullBody ? R.drawable.lobit_rabbit_full : R.drawable.lobit_rabbit;
+        }
+        rabbitArt.setImageResource(drawable);
+    }
+
     @Override public IBinder onBind(Intent intent) { return null; }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
@@ -90,7 +114,7 @@ public final class RabbitService extends Service {
 
         FrameLayout rabbit = new FrameLayout(this);
         rabbitArt = new ImageView(this);
-        rabbitArt.setImageResource(R.drawable.lobit_rabbit);
+        updateRabbitArt();
         rabbitArt.setScaleType(ImageView.ScaleType.FIT_CENTER);
         FrameLayout.LayoutParams artSize = new FrameLayout.LayoutParams(dp(RABBIT_WIDTH), dp(RABBIT_WIDTH), Gravity.BOTTOM);
         rabbit.addView(rabbitArt, artSize);
@@ -264,7 +288,8 @@ public final class RabbitService extends Service {
 
     private void playHops() {
         if (expanded || touchingRabbit || !ValueAnimator.areAnimatorsEnabled()) return;
-        rabbitArt.setImageResource(R.drawable.lobit_rabbit_full);
+        fullBody = true;
+        updateRabbitArt();
         hop = ObjectAnimator.ofFloat(rabbitArt, View.TRANSLATION_Y,
             0f, -dp(10), 0f, -dp(7), 0f);
         hop.setDuration(900);
@@ -281,7 +306,8 @@ public final class RabbitService extends Service {
         }
         if (rabbitArt != null) {
             rabbitArt.setTranslationY(0);
-            rabbitArt.setImageResource(R.drawable.lobit_rabbit);
+            fullBody = false;
+            updateRabbitArt();
         }
     }
 
@@ -309,6 +335,7 @@ public final class RabbitService extends Service {
     }
     @Override public void onDestroy() {
         running = false;
+        appearance.unregisterOnSharedPreferenceChangeListener(onAppearanceChanged);
         animationHandler.removeCallbacks(showFullRabbit);
         resetRabbitArt();
         if (root != null && root.isAttachedToWindow()) windows.removeView(root);

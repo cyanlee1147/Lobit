@@ -12,6 +12,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 public final class MainActivity extends Activity {
+    static final String APPEARANCE = "rabbit-appearance";
+    static final String COLOR = "rabbit-color";
     private TextView status;
     private Button start;
 
@@ -45,10 +47,32 @@ public final class MainActivity extends Activity {
             Uri.parse("https://cyanlee1147.github.io/Lobit/"))));
         page.addView(website);
         setContentView(page);
+        if (state == null) applyWebColor(getIntent());
     }
     @Override public void onResume() {
         super.onResume();
         updateStatus();
+    }
+    @Override public void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        applyWebColor(intent);
+    }
+    private void applyWebColor(Intent intent) {
+        Uri uri = intent.getData();
+        if (uri == null || !Intent.ACTION_VIEW.equals(intent.getAction()) ||
+            !"lobit-rabbit".equals(uri.getScheme()) || !"appearance".equals(uri.getHost()) ||
+            !"/color".equals(uri.getPath())) return;
+        String color = uri.getQueryParameter("value");
+        String label;
+        if ("brown".equals(color)) label = "棕色";
+        else if ("white".equals(color)) label = "白色";
+        else if ("gray".equals(color)) label = "灰色";
+        else if ("black".equals(color)) label = "黑色";
+        else return;
+        getSharedPreferences(APPEARANCE, MODE_PRIVATE).edit().putString(COLOR, color).apply();
+        android.widget.Toast.makeText(this, "浮動兔兔已換成" + label, android.widget.Toast.LENGTH_SHORT).show();
+        finish();
     }
     private void updateStatus() {
         boolean allowed = Settings.canDrawOverlays(this);

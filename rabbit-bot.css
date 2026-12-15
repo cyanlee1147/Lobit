@@ -79,3 +79,6 @@
 #rbPanel .rb-knowledge summary { cursor: pointer; font-weight: 650; }
 #rbPanel .rb-knowledge details p { margin: 6px 0; }
 #rbPanel .rb-knowledge-urgent summary { color: #8e382b; }
+
+#rbPanel .rb-apply-overlay { display: block; flex: 0 0 100%; font-size: 13px; color: var(--moss,#40502f); }
+#rbPanel .rb-apply-overlay[hidden] { display: none; }

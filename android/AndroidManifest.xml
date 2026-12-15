@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="io.github.cyanlee1147.lobit.overlay"
-    android:versionCode="3" android:versionName="1.0.2">
+    android:versionCode="4" android:versionName="1.0.3">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -13,6 +13,12 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="lobit-rabbit" android:host="appearance" android:path="/color" />
             </intent-filter>
         </activity>
         <service android:name=".RabbitService" android:exported="false" android:foregroundServiceType="specialUse">

@@ -73,6 +73,7 @@
     <div class="rb-colors" id="rbColors" role="radiogroup" aria-label="兔子顏色" hidden>
       <small>選擇小幫手顏色</small>
       ${COLORS.map((c) => `<button type="button" class="rb-swatch" role="radio" data-color="${c.id}" aria-checked="${c.id === color}">${bunny(c.id)}${c.label}</button>`).join('')}
+      <a id="rbApplyOverlayColor" class="rb-apply-overlay" hidden>套用到浮動兔兔</a>
     </div>
     <div class="rb-modes rb-views" role="group" aria-label="兔兔問答方式">
       <button type="button" class="rb-mode" id="rbKnowledgeTab" aria-pressed="true">兔兔知識庫</button>
@@ -174,10 +175,19 @@
   $('#rbKnowledgeTab').addEventListener('click', () => switchView(false));
   $('#rbAiTab').addEventListener('click', () => switchView(true));
 
+  const applyOverlayColor = $('#rbApplyOverlayColor');
+  if (/Android/i.test(navigator.userAgent)) {
+    applyOverlayColor.hidden = false;
+    applyOverlayColor.href = 'lobit-rabbit://appearance/color?value=' + encodeURIComponent(color);
+  }
+
   // ---------- 顏色 ----------
   function setColor(next) {
     color = next;
     store.set(next);
+    if (!applyOverlayColor.hidden) {
+      applyOverlayColor.href = 'lobit-rabbit://appearance/color?value=' + encodeURIComponent(next);
+    }
     document.querySelectorAll('#rbFab .rb-bunny, #rbPanel .rb-head .rb-bunny, #rbLog .rb-bunny').forEach((el) => { el.dataset.color = next; });
     panel.querySelectorAll('.rb-swatch').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.color === next)));
   }
