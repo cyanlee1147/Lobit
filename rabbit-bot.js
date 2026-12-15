@@ -26,7 +26,7 @@
   let history = []; // { role, text, image? }
   let busy = false;
 
-  const bunny = (c) => `<svg class="rb-bunny" data-color="${c}" viewBox="0 0 64 64" aria-hidden="true">
+  const bunnyFace = `
     <g stroke="var(--rb-line)" stroke-width="1.2">
       <ellipse cx="22.5" cy="17" rx="6.4" ry="15" fill="var(--rb-fur)" transform="rotate(-10 22.5 17)"/>
       <ellipse cx="41.5" cy="17" rx="6.4" ry="15" fill="var(--rb-fur)" transform="rotate(10 41.5 17)"/>
@@ -42,6 +42,16 @@
     <circle cx="24.6" cy="37.1" r="1.2" fill="#fff"/><circle cx="41.6" cy="37.1" r="1.2" fill="#fff"/>
     <path d="M29.6 45.2 h4.8 l-2.4 2.6z" fill="#E58C8A"/>
     <path d="M32 47.8 v2 M32 49.8 q-2.6 2.2 -4.6 .4 M32 49.8 q2.6 2.2 4.6 .4" fill="none" stroke="var(--rb-shade)" stroke-width="1.3" stroke-linecap="round"/>
+  `;
+  const bunnyBody = `
+    <path fill="var(--rb-belly)" d="M43,45 C43,38 53,37 55,43 C58,50 51,54 46,51 Z"/>
+    <path fill="var(--rb-fur)" d="M18,51 C18,40 24,34 32,34 C41,34 47,41 47,51 C47,59 41,62 32,62 C22,62 18,58 18,51 Z"/>
+    <path fill="var(--rb-belly)" d="M24,52 C24,46 27,43 32,43 C37,43 40,46 40,52 C40,57 37,59 32,59 C27,59 24,57 24,52 Z"/>
+    <path fill="var(--rb-fur)" d="M18,55 C12,55 11,62 16,63 L28,63 C31,59 24,54 18,55 Z M46,55 C52,55 53,62 48,63 L36,63 C33,59 40,54 46,55 Z"/>
+    <path fill="var(--rb-shade)" d="M20,43 C23,43 24,46 23,49 L21,52 C18,51 18,46 20,43 Z M44,43 C41,43 40,46 41,49 L43,52 C46,51 46,46 44,43 Z"/>
+  `;
+  const bunny = (color, full = false) => `<svg class="rb-bunny${full ? ' rb-bunny-full' : ''}" data-color="${color}" viewBox="0 0 64 64" aria-hidden="true">
+    ${full ? bunnyBody + '<g transform="translate(8.64 0) scale(.73)">' + bunnyFace + '</g>' : bunnyFace}
   </svg>`;
   const icon = {
     palette: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4-4-7.4-9-7.4z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg>',
@@ -57,7 +67,7 @@
   fab.setAttribute('aria-label', '開啟兔兔小幫手');
   fab.setAttribute('aria-expanded', 'false');
   fab.setAttribute('aria-controls', 'rbPanel');
-  fab.innerHTML = bunny(color) + '<span class="rb-badge">問我</span>';
+  fab.innerHTML = bunny(color) + bunny(color, true) + '<span class="rb-badge">問我</span>';
 
   const panel = document.createElement('section');
   panel.id = 'rbPanel';
