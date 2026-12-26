@@ -366,5 +366,7 @@
     try{const result=await callBot({action:'status'});updateQuota(result.remaining);}
     catch{ $('#rbQuota').textContent='AI 尚未連線，剩餘次數待確認；請確認後端已恢復並更新。'; }
   }
+  // 健康相機（health-camera.js）共用同一組裝置識別、剩餘次數與文字排版
+  window.LobitBot={call:callBot,updateQuota,refreshQuota,md,remaining:()=>remaining};
   setMode('chat', true);
 })();
