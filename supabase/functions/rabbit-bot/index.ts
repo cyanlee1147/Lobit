@@ -39,6 +39,8 @@ const SYSTEM=`你是樂兔的兔兔小幫手。只接受與真實兔子的飼養
 const PARTS=['eyes','ears','nose','mouth','coat','feet','rear','body'];
 const SIGNS=['discharge','redness','swelling','wound','bleeding','hair_loss','crust','soiling','asymmetry','posture','other'];
 const CONCERNS=['watch','vet','urgent'];
+const MOODS=['relaxed','curious','alert','scared','annoyed','uncomfortable','unclear'];
+const CUES=['lying_stretched','loaf_loose','standing_up','ears_forward','ears_back_loose','ears_flat_tense','eyes_half_closed','eyes_wide','crouched_tense','hunched','tail_raised','exploring','eating_or_grooming'];
 const LEVELS=['urgent','visit','watch','unclear'];
 const LIVE_ACTIONS=['live_start','live_frame','live_summary'];
 type Img={data:string;media_type:string};
@@ -50,12 +52,15 @@ const FRAME_SYSTEM=LIVE_RULES+`
 rabbit：畫面中是否有真實兔子（玩偶、圖畫、螢幕、其他動物都是 false）。
 clear：兔子是否夠大、夠清楚，足以看外觀。
 parts：這張清楚看得到、足以判斷的部位（eyes 眼睛、ears 耳朵、nose 鼻子、mouth 嘴巴牙齒、coat 皮毛皮膚、feet 腳底、rear 屁股、body 整體姿勢）。
-findings：看得到的疑似異常，沒有就回傳空陣列。concern：watch 留意、vet 需要獸醫確認、urgent 明顯需要立即就醫（大量出血、深的開放傷口、嚴重歪頭或癱軟）。`;
+findings：看得到的疑似異常，沒有就回傳空陣列。concern：watch 留意、vet 需要獸醫確認、urgent 明顯需要立即就醫（大量出血、深的開放傷口、嚴重歪頭或癱軟）。
+mood：依整體肢體語言判斷當下看起來的狀態，不可只看單一線索。relaxed 放鬆（側躺伸展、鬆軟趴著）、curious 好奇（身體前傾、耳朵朝前、探索）、alert 警覺（站起或僵直觀察）、scared 害怕（壓低身體、肌肉緊繃、耳朵緊貼、眼睛睜大）、annoyed 不耐煩（耳朵向後且身體緊繃前傾或抬尾）、uncomfortable 可能不舒服（弓背縮成一團且眼睛半閉）。
+耳朵向後時，身體鬆軟是放鬆，身體緊繃才可能是害怕或生氣。垂耳兔不要用耳朵方向判斷。看不到大部分身體，或線索不足、互相矛盾時，一律填 unclear。
+cues：這張畫面中真正看得到、支持該判斷的線索；unclear 時回傳空陣列。`;
 const SUMMARY_SYSTEM=LIVE_RULES+`
 這是一次即時檢查的總結。附上最多三張照片，以及檢查中看過的部位與重複看到的疑似異常。
 level：urgent 立即就醫、visit 建議看診、watch 持續觀察、unclear 照片無法判斷。拿不定時選較謹慎的一級。
 reply：繁體中文 250 字內，依序說明看到什麼、需要注意什麼、接下來怎麼做，並指出沒看清楚的部位。沒看到異常時不可說兔子健康，要提醒照片看不出食慾、便便和精神狀況。`;
-const FRAME_SCHEMA={type:'OBJECT',properties:{rabbit:{type:'BOOLEAN'},clear:{type:'BOOLEAN'},parts:{type:'ARRAY',items:{type:'STRING',enum:PARTS}},findings:{type:'ARRAY',items:{type:'OBJECT',properties:{part:{type:'STRING',enum:PARTS},sign:{type:'STRING',enum:SIGNS},concern:{type:'STRING',enum:CONCERNS}},required:['part','sign','concern']}}},required:['rabbit','clear','parts','findings']};
+const FRAME_SCHEMA={type:'OBJECT',properties:{rabbit:{type:'BOOLEAN'},clear:{type:'BOOLEAN'},parts:{type:'ARRAY',items:{type:'STRING',enum:PARTS}},findings:{type:'ARRAY',items:{type:'OBJECT',properties:{part:{type:'STRING',enum:PARTS},sign:{type:'STRING',enum:SIGNS},concern:{type:'STRING',enum:CONCERNS}},required:['part','sign','concern']}},mood:{type:'STRING',enum:MOODS},cues:{type:'ARRAY',items:{type:'STRING',enum:CUES}}},required:['rabbit','clear','parts','findings','mood','cues']};
 const SUMMARY_SCHEMA={type:'OBJECT',properties:{level:{type:'STRING',enum:LEVELS},reply:{type:'STRING'}},required:['level','reply']};
 function parseImage(value:unknown):Img{
  const i=(value??{}) as Record<string,unknown>;
@@ -93,7 +98,8 @@ async function handleLive(body:Record<string,unknown>,hash:string,key:string,mod
  const readFrame=async()=>{
   const out=await askGemini(key,model,FRAME_SYSTEM,FRAME_SCHEMA,'請檢視這張畫面。',images,20000);
   const usable=out.rabbit===true&&out.clear===true;
-  return {rabbit:out.rabbit===true,clear:usable,parts:usable?cleanParts(out.parts):[],findings:usable?cleanFindings(out.findings):[]};
+  return {rabbit:out.rabbit===true,clear:usable,parts:usable?cleanParts(out.parts):[],findings:usable?cleanFindings(out.findings):[],
+   mood:usable&&MOODS.includes(String(out.mood))?out.mood:'unclear',cues:usable&&Array.isArray(out.cues)?CUES.filter(c=>(out.cues as unknown[]).includes(c)):[]};
  };
  if(action==='live_start'){
   let reservation;

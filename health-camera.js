@@ -12,6 +12,16 @@
   const LIVE_SECONDS = 60, LIVE_GAP = 5000;
   const PART_NAMES = { eyes: '眼睛', ears: '耳朵', nose: '鼻子', mouth: '嘴巴', coat: '皮毛', feet: '腳底', rear: '屁股', body: '整體姿勢' };
   const SIGN_NAMES = { discharge: '分泌物', redness: '泛紅', swelling: '腫脹', wound: '傷口', bleeding: '流血', hair_loss: '掉毛', crust: '結痂或皮屑', soiling: '髒污沾黏', asymmetry: '左右不對稱', posture: '姿勢異常', other: '異常' };
+  // 心情只描述當下看起來的樣子；建議文字固定寫在這裡，不由 AI 臨時產生
+  const MOODS = {
+    relaxed: ['放鬆', '現在看起來很自在，讓牠好好休息就好。'],
+    curious: ['好奇', '正在探索周圍，可以讓牠自己靠近聞一聞。'],
+    alert: ['警覺', '可能聽到或看到什麼。先保持安靜，看牠會不會慢慢放鬆。'],
+    scared: ['害怕', '先把鏡頭拿遠、降低音量，給牠可以躲的地方，不要硬抱。'],
+    annoyed: ['不耐煩', '可能不想被打擾。先停止拍攝和觸摸，給牠一點空間。'],
+    uncomfortable: ['可能不舒服', '弓背縮著、眼睛半閉有時和疼痛有關。請確認食慾和便便，不吃、不便便或沒精神時請立即聯絡獸醫。'],
+  };
+  const CUE_NAMES = { lying_stretched: '伸展側躺', loaf_loose: '鬆軟趴著', standing_up: '站起來觀察', ears_forward: '耳朵朝前', ears_back_loose: '耳朵自然向後', ears_flat_tense: '耳朵緊貼背部', eyes_half_closed: '眼睛半閉', eyes_wide: '眼睛睜大', crouched_tense: '壓低身體、緊繃', hunched: '弓背縮著', tail_raised: '尾巴抬起', exploring: '正在探索', eating_or_grooming: '吃東西或理毛' };
   const URGENT = ['不吃東西或沒有便便', '呼吸費力、張口呼吸', '癱軟、抽搐或反應很弱', '歪頭、站不穩', '流血止不住', '傷口有蛆或看得到骨頭', '腳不敢著地'];
   const LEVELS = {
     urgent: { label: '立即就醫', text: '請現在就聯絡看兔子的獸醫或急診。' },
@@ -34,7 +44,7 @@
       <div class="hc-head"><b>兔寶健康相機</b><button type="button" class="hc-close" data-act="close" aria-label="關閉相機">✕</button></div>
       <section data-view="live">
         <div class="segmented hc-mode" role="group" aria-label="檢查方式" hidden><button type="button" data-act="modeLive">即時檢查</button><button type="button" data-act="modePhoto">拍單張</button></div>
-        <div class="hc-stage"><video playsinline muted autoplay></video><div class="hc-guide" aria-hidden="true"></div><p class="hc-time" hidden></p><p class="hc-found" role="alert" hidden></p><p class="hc-hint" role="status"></p></div>
+        <div class="hc-stage"><video playsinline muted autoplay></video><div class="hc-guide" aria-hidden="true"></div><p class="hc-time" hidden></p><p class="hc-found" role="alert" hidden></p><p class="hc-mood" role="status" hidden></p><p class="hc-hint" role="status"></p></div>
         <div class="hc-livebar" hidden>
           <ul class="hc-parts" aria-label="已看過的部位">${Object.entries(PART_NAMES).map(([k, v]) => `<li data-part="${k}">${v}</li>`).join('')}</ul>
           <button type="button" class="primary" data-act="toggleLive">開始即時檢查</button>
@@ -67,6 +77,7 @@
       <section data-view="result" class="hc-pad" hidden>
         <div class="hc-level" role="status" tabindex="-1"><b></b><span></span></div>
         <img class="hc-photo" alt="這次檢視的兔寶照片">
+        <div class="hc-moodcard" hidden><b></b><span></span><small>只反映拍攝當下，鏡頭靠近也可能讓牠緊張。</small></div>
         <div class="hc-thumbs"></div>
         <div class="hc-reply"></div>
         <button type="button" class="secondary" data-act="resum" hidden>重新整理總結</button>
@@ -229,14 +240,28 @@
     const found = live ? [...live.sightings.values()].filter((f) => f.confirmed) : [];
     $q('.hc-found').hidden = !found.length;
     $q('.hc-found').textContent = found.length ? '多次看到：' + found.map(describe).join('、') : '';
+    // 即時畫面只看最近幾張，心情改變時才跟得上
+    const mood = live && moodOf(live.moods.slice(-3));
+    $q('.hc-mood').hidden = !mood;
+    $q('.hc-mood').textContent = mood ? `看起來${MOODS[mood.name][0]}` : '';
     $q('.hc-time').hidden = !live;
+  }
+  // 至少兩張畫面一致，且占看得出心情的畫面一半以上才顯示；否則寧可說看不出來
+  function moodOf(frames) {
+    const tally = {};
+    frames.forEach((f) => { tally[f.mood] = (tally[f.mood] || 0) + 1; });
+    const [name, count] = Object.entries(tally).sort((a, b) => b[1] - a[1])[0] || [];
+    if (!name || count < 2 || count * 2 <= frames.length) return null;
+    const cues = {};
+    frames.filter((f) => f.mood === name).forEach((f) => f.cues.forEach((c) => { cues[c] = (cues[c] || 0) + 1; }));
+    return { name, cues: Object.entries(cues).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c]) => CUE_NAMES[c]) };
   }
   const describe = (f) => PART_NAMES[f.part] + SIGN_NAMES[f.sign];
 
   function toggleLive() {
     if (live) return void finishLive();
     if (!stream) return;
-    live = { id: null, opened: Date.now(), began: 0, nextAt: 0, pending: null, closed: false, seen: new Set(), sightings: new Map(), shots: [], errors: 0, message: '把兔寶放進框內' };
+    live = { id: null, opened: Date.now(), began: 0, nextAt: 0, pending: null, closed: false, seen: new Set(), sightings: new Map(), shots: [], moods: [], moodSupported: false, errors: 0, message: '把兔寶放進框內' };
     paintLive();
   }
   function liveTick(problem) {
@@ -288,6 +313,8 @@
       f.shot = shot;
       l.sightings.set(key, f);
     }
+    if (out.mood) l.moodSupported = true;
+    if (MOODS[out.mood]) l.moods.push({ mood: out.mood, cues: (out.cues || []).filter((c) => CUE_NAMES[c]) });
     l.shots.push(shot);
     if (l.shots.length > 4) l.shots.splice(1, 1);
     const doubt = [...l.sightings.values()].find((f) => !f.confirmed);
@@ -312,7 +339,7 @@
     const confirmed = [...l.sightings.values()].filter((f) => f.confirmed);
     // 有確認異常的照片優先，其餘用最近看清楚的畫面補滿三張
     const shots = [...new Set([...confirmed.map((f) => f.shot), ...l.shots.slice().reverse()])].slice(0, 3);
-    await summarize({ id: l.id, seen: [...l.seen], confirmed, shots });
+    await summarize({ id: l.id, seen: [...l.seen], confirmed, shots, mood: moodOf(l.moods), moodSupported: l.moodSupported });
   }
   async function summarize(done) {
     const mine = session;
@@ -334,7 +361,7 @@
     reply += `\n\n**多次看到的異常**：${done.confirmed.length ? done.confirmed.map(describe).join('、') : '沒有'}`
       + `\n**看過的部位**：${done.seen.map((p) => PART_NAMES[p]).join('、') || '無'}` + (unseen.length ? `\n**沒看清楚**：${unseen.join('、')}` : '');
     photo = done.shots[0];
-    result = { live: true, base: level, level, reply, part: '即時檢查', checked: [], note: '', photos: done.shots, done, failed };
+    result = { live: true, base: level, level, reply, part: '即時檢查', checked: [], note: '', photos: done.shots, done, failed, moodText: done.mood ? `${MOODS[done.mood.name][0]}${done.mood.cues.length ? `（${done.mood.cues.join('、')}）` : ''}` : done.moodSupported ? '看不出來' : '' };
     root.querySelectorAll('.hc-photo').forEach((el) => { el.src = photo.url; });
     root.querySelectorAll('[name="hcLiveSign"]').forEach((el) => { el.checked = false; });
     renderResult();
@@ -367,7 +394,8 @@
       + (note ? `飼主補充：${note}。` : '')
       + '第一行只寫「判定：」加上下列其中一個：立即就醫、建議看診、持續觀察、照片無法判斷。'
       + '接著依序簡短說明：看到什麼（眼耳鼻口、毛皮、皮膚、姿勢中照片可見的部分，看不到的請直說）、可能需要注意什麼、接下來怎麼做。'
-      + '不要診斷病名或建議藥物。照片不是兔子或不清楚時，判定寫照片無法判斷。沒看到異常時，不要說兔子健康。';
+      + '不要診斷病名或建議藥物。照片不是兔子或不清楚時，判定寫照片無法判斷。沒看到異常時，不要說兔子健康。'
+      + '最後一行寫「心情：」，綜合姿勢、耳朵和眼睛描述當下看起來的狀態與看到的線索；沒拍到大部分身體或線索不足時寫「看不出來」。';
   }
   function levelOf(reply) {
     const found = reply.match(/(?:判定|嚴重程度)[*＊\s]*[:：][*＊\s「]*(需?立即就醫|建議看診|持續觀察|照片無法判斷)/)?.[1];
@@ -415,6 +443,11 @@
     paintLevel();
     $q('.hc-livesigns').hidden = !result.live;
     $q('[data-act="resum"]').hidden = !result.failed;
+    const mood = result.done?.mood;
+    $q('.hc-moodcard').hidden = !result.moodText;
+    $q('.hc-moodcard').dataset.mood = mood?.name || '';
+    $q('.hc-moodcard b').textContent = '心情：' + (mood ? MOODS[mood.name][0] : '看不出來');
+    $q('.hc-moodcard span').textContent = mood ? (mood.cues.length ? `看到${mood.cues.join('、')}。` : '') + MOODS[mood.name][1] : '這次的線索不夠或互相矛盾。拍到整隻兔寶會比較好判斷。';
     $q('.hc-thumbs').replaceChildren(...result.photos.slice(1).map((p, i) => { const img = new Image(); img.src = p.url; img.alt = `檢查中的照片 ${i + 2}`; return img; }));
     $q('.hc-reply').innerHTML = window.LobitBot.md(result.reply); // md 會先跳脫 HTML
     $q('.hc-saved').textContent = '';
@@ -455,7 +488,7 @@
       }
       const now = new Date();
       const today = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-      const notes = [`部位：${current.part}`, current.checked.length ? `飼主觀察：${current.checked.join('、')}` : null, current.note ? `補充：${current.note}` : null, '', 'AI 說明（非獸醫診斷）：', current.reply.replace(/\*\*/g, '')].filter((v) => typeof v === 'string').join('\n');
+      const notes = [`部位：${current.part}`, current.checked.length ? `飼主觀察：${current.checked.join('、')}` : null, current.note ? `補充：${current.note}` : null, current.moodText ? `當下心情：${current.moodText}` : null, '', 'AI 說明（非獸醫診斷）：', current.reply.replace(/\*\*/g, '')].filter((v) => typeof v === 'string').join('\n');
       await query(db.from('medical_records').insert({ owner_id: 'local-device', rabbit_id: rabbitId, visited_at: today, clinic: null, reason: `AI ${current.live ? '即時檢查' : '相機檢視'}（非就診）：${LEVELS[current.level].label}`, notes: notes.slice(0, 9000), photos: paths }));
       saved = true;
       status.className = 'hc-saved small success';

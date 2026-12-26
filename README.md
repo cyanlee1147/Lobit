@@ -37,3 +37,5 @@ local-db.js 提供原 UI 使用的資料介面，所有寫入透過 IndexedDB tr
 按下開始後約每 5 秒送出一張清楚的畫面，最長 60 秒，整次算 1 次。同一異常連續兩次看清楚都出現才提醒，且不會被最後的總結降級。後端未更新時，前端會自動只顯示「拍單張」。
 
 啟用步驟：先在 Supabase SQL Editor 執行 supabase-live.sql，再把 supabase/functions/rabbit-bot/index.ts 部署為 rabbit-bot（維持關閉 Verify JWT）。張數與時間上限寫在 supabase-live.sql。
+
+即時檢查也會依姿勢、耳朵和眼睛判斷當下心情。至少兩張畫面一致且過半才顯示，否則顯示「看不出來」；心情不影響就醫分級。

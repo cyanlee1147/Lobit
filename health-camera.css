@@ -58,3 +58,8 @@
 .hc-thumbs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .hc-thumbs:empty{display:none}
 .hc-thumbs img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}
+/* 心情 */
+.hc-mood{position:absolute;left:12px;top:56px;margin:0;padding:6px 12px;border-radius:12px;font-size:14px;color:var(--moss-deep);background:var(--moss-soft);font-weight:700}
+.hc-moodcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:6px;line-height:1.6}
+.hc-moodcard b{font-size:17px}.hc-moodcard span{font-size:14px}.hc-moodcard small{color:var(--ink-soft)}
+.hc-moodcard[data-mood="uncomfortable"]{background:var(--clay-soft);border-color:var(--clay-soft)}
