@@ -63,3 +63,5 @@
 .hc-moodcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:6px;line-height:1.6}
 .hc-moodcard b{font-size:17px}.hc-moodcard span{font-size:14px}.hc-moodcard small{color:var(--ink-soft)}
 .hc-moodcard[data-mood="uncomfortable"]{background:var(--clay-soft);border-color:var(--clay-soft)}
+#hcOpen{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+#hcOpen svg{width:22px;height:22px;flex-shrink:0}
