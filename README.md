@@ -31,3 +31,9 @@ local-db.js 提供原 UI 使用的資料介面，所有寫入透過 IndexedDB tr
 首頁「打開相機」由 health-camera.js 與 health-camera.css 提供。亮度、清晰度與晃動檢查在裝置上執行，畫面穩定約 1.5 秒會自動拍照。按下「開始 AI 檢視」後，才以既有的 `wound` 模式呼叫 rabbit-bot，與小幫手共用每個瀏覽器 3 次的額度。
 
 飼主勾選的緊急狀況固定顯示「立即就醫」，AI 結果不會將它降級。結果可存入本機醫療紀錄。相機需要 HTTPS 或 localhost；不支援時改用手機相機或相簿。
+
+### 即時檢查
+
+按下開始後約每 5 秒送出一張清楚的畫面，最長 60 秒，整次算 1 次。同一異常連續兩次看清楚都出現才提醒，且不會被最後的總結降級。後端未更新時，前端會自動只顯示「拍單張」。
+
+啟用步驟：先在 Supabase SQL Editor 執行 supabase-live.sql，再把 supabase/functions/rabbit-bot/index.ts 部署為 rabbit-bot（維持關閉 Verify JWT）。張數與時間上限寫在 supabase-live.sql。

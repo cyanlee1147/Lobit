@@ -41,3 +41,20 @@
 .hc-save{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}
 .hc-save p{margin:0}
 @media(max-width:460px){.hc-card{display:grid}.hc-card .primary{width:100%}}
+/* 即時檢查 */
+.hc-mode{margin:12px 18px}
+.hc-mode button{min-height:42px}
+.hc-stage{max-height:calc(100dvh - 330px)}
+.hc-time,.hc-found{position:absolute;top:12px;margin:0;padding:6px 12px;border-radius:12px;font-size:14px;color:#fff}
+.hc-time{right:12px;background:rgba(21,18,14,.78);font-variant-numeric:tabular-nums}
+.hc-found{left:12px;max-width:62%;background:var(--brick);font-weight:700}
+.hc-livebar{padding:14px 18px 18px;display:grid;gap:12px}
+.hc-livebar .primary{min-height:50px;font-weight:700}.hc-livebar p{margin:0}
+.hc-parts{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0}
+.hc-parts li{padding:4px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--ink-soft)}
+.hc-parts li.seen{background:var(--moss-soft);border-color:var(--moss-soft);color:var(--moss-deep);font-weight:700}
+.hc-parts li.seen::before{content:"✓ "}
+.hc-busy{min-height:50vh;place-content:center;text-align:center;font-size:17px}
+.hc-thumbs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hc-thumbs:empty{display:none}
+.hc-thumbs img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}

@@ -334,7 +334,7 @@
     } finally { busy = false; $('#rbSend').disabled = remaining===0; }
   });
 
-  let remaining=null;
+  let remaining=null,liveReady=false; // liveReady：後端是否已支援即時檢查
   const DEVICE_KEY='lobit-bot-device-v1';
   function deviceToken(){
     let token=localStorage.getItem(DEVICE_KEY);
@@ -359,14 +359,14 @@
       body:JSON.stringify({...payload,device_token:deviceToken()}),signal:AbortSignal.timeout(65000)
     });
     let data;try{data=await response.json();}catch{throw new Error('AI 後端未回傳有效資料');}
-    if(!response.ok){const error=new Error(data.error||'AI 暫時無法連線');error.remaining=data.remaining;throw error;}
+    if(!response.ok){const error=new Error(data.error||'AI 暫時無法連線');error.remaining=data.remaining;error.code=data.code;throw error;}
     return data;
   }
   async function refreshQuota(){
-    try{const result=await callBot({action:'status'});updateQuota(result.remaining);}
+    try{const result=await callBot({action:'status'});liveReady=result.live===true;updateQuota(result.remaining);}
     catch{ $('#rbQuota').textContent='AI 尚未連線，剩餘次數待確認；請確認後端已恢復並更新。'; }
   }
   // 健康相機（health-camera.js）共用同一組裝置識別、剩餘次數與文字排版
-  window.LobitBot={call:callBot,updateQuota,refreshQuota,md,remaining:()=>remaining};
+  window.LobitBot={call:callBot,updateQuota,refreshQuota,md,remaining:()=>remaining,live:()=>liveReady};
   setMode('chat', true);
 })();
