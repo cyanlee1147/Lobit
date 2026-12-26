@@ -157,7 +157,14 @@ export async function handler(req:Request):Promise<Response>{
  const url=Deno.env.get('SUPABASE_URL'),service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
  if(!url||!service)return json({error:'小幫手後端尚未設定完成'},503);
  const admin=createClient(url,service,{auth:{persistSession:false}});
- const rpc=async(name:string,args:Record<string,unknown>)=>{const {data,error}=await admin.rpc(name,args);if(error)throw new Error('quota-storage');return data;};
+ // 站長在 bot_unlimited_devices 加入的裝置不計次；名單不存在或讀取失敗時，一律照一般裝置計次
+ const {data:vip,error:vipError}=await admin.from('bot_unlimited_devices').select('device_hash').eq('device_hash',hash).limit(1);
+ const unlimited=!vipError&&Array.isArray(vip)&&vip.length===1;
+ const rpc=async(name:string,args:Record<string,unknown>)=>{
+  if(unlimited&&name==='bot_device_reserve')return {ok:true,request_id:null};
+  if(unlimited&&name==='bot_device_finish')return {ok:true,remaining:TOTAL_LIMIT};
+  if(unlimited&&name==='bot_device_status')return {remaining:TOTAL_LIMIT,unlimited:true};
+  const {data,error}=await admin.rpc(name,args);if(error)throw new Error('quota-storage');return data;};
  if(body.action==='status'){
   try{
    const status=await rpc('bot_device_status',{p_device_hash:hash});

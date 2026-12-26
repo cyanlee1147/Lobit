@@ -334,7 +334,7 @@
     } finally { busy = false; $('#rbSend').disabled = remaining===0; }
   });
 
-  let remaining=null,liveReady=false; // liveReady：後端是否已支援即時檢查
+  let remaining=null,unlimited=false,liveReady=false; // liveReady：後端是否已支援即時檢查
   const DEVICE_KEY='lobit-bot-device-v1';
   function deviceToken(){
     let token=localStorage.getItem(DEVICE_KEY);
@@ -348,7 +348,7 @@
   function updateQuota(value){
     if(!Number.isInteger(value)||value<0||value>3)return;
     remaining=value;
-    $('#rbQuota').textContent=`此瀏覽器累計可問 3 次，目前剩餘 ${remaining} 次`;
+    $('#rbQuota').textContent=unlimited?'這台裝置不限 AI 次數':`此瀏覽器累計可問 3 次，目前剩餘 ${remaining} 次`;
     $('#rbSend').disabled=busy||remaining===0;
   }
   async function callBot(payload){
@@ -363,10 +363,27 @@
     return data;
   }
   async function refreshQuota(){
-    try{const result=await callBot({action:'status'});liveReady=result.live===true;updateQuota(result.remaining);}
+    try{const result=await callBot({action:'status'});liveReady=result.live===true;unlimited=result.unlimited===true;updateQuota(result.remaining);}
     catch{ $('#rbQuota').textContent='AI 尚未連線，剩餘次數待確認；請確認後端已恢復並更新。'; }
   }
   // 健康相機（health-camera.js）共用同一組裝置識別、剩餘次數與文字排版
-  window.LobitBot={call:callBot,updateQuota,refreshQuota,md,remaining:()=>remaining,live:()=>liveReady};
+  window.LobitBot={call:callBot,updateQuota,refreshQuota,md,remaining:()=>remaining,live:()=>liveReady,unlimited:()=>unlimited};
+  // 網址加上 #device 時顯示裝置代碼，供站長加入不限次數名單。代碼是識別碼的雜湊，無法反推或冒用。
+  async function showDeviceCode(){
+    if(location.hash!=='#device'||document.getElementById('lobitDevice'))return;
+    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(deviceToken()));
+    const code=Array.from(new Uint8Array(digest)).map(v=>v.toString(16).padStart(2,'0')).join('');
+    const box=document.createElement('section');
+    box.id='lobitDevice';box.className='panel';
+    box.innerHTML='<h2>這台裝置的代碼</h2><p style="overflow-wrap:anywhere;font-family:monospace"></p><button type="button" class="primary">複製代碼</button>';
+    box.querySelector('p').textContent=code;
+    box.querySelector('button').addEventListener('click',async e=>{
+      try{await navigator.clipboard.writeText(code);e.target.textContent='已複製';}
+      catch{getSelection().selectAllChildren(box.querySelector('p'));e.target.textContent='請長按上方代碼複製';}
+    });
+    document.querySelector('#app header').after(box);
+  }
+  window.addEventListener('hashchange',()=>void showDeviceCode());
+  void showDeviceCode();
   setMode('chat', true);
 })();

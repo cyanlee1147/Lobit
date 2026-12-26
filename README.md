@@ -39,3 +39,7 @@ local-db.js 提供原 UI 使用的資料介面，所有寫入透過 IndexedDB tr
 啟用步驟：先在 Supabase SQL Editor 執行 supabase-live.sql，再把 supabase/functions/rabbit-bot/index.ts 部署為 rabbit-bot（維持關閉 Verify JWT）。張數與時間上限寫在 supabase-live.sql。
 
 即時檢查也會依姿勢、耳朵和眼睛判斷當下心情。至少兩張畫面一致且過半才顯示，否則顯示「看不出來」；心情不影響就醫分級。
+
+### 不限次數的裝置
+
+用該裝置開啟網站網址加上 `#device` 取得代碼，再到 Supabase SQL Editor 執行 supabase-unlimited.sql。清除網站資料後代碼會改變，需要重新加入。

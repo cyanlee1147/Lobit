@@ -234,7 +234,7 @@
     $q('.hc-livebar').hidden = !on;
     $q('.hc-controls').hidden = on;
     const btn = $q('[data-act="toggleLive"]');
-    btn.textContent = live ? '結束並看總結' : '開始即時檢查';
+    btn.textContent = live ? '結束並看總結' : left === 0 ? 'AI 次數已用完' : '開始即時檢查';
     btn.disabled = !live && left === 0;
     root.querySelectorAll('.hc-parts li').forEach((el) => el.classList.toggle('seen', !!live?.seen.has(el.dataset.part)));
     const found = live ? [...live.sightings.values()].filter((f) => f.confirmed) : [];
@@ -381,11 +381,11 @@
   function showQuota() {
     const left = window.LobitBot?.remaining();
     const busy = analyzeBtn.dataset.busy === '1';
-    const quotaText = Number.isInteger(left) ? (left ? `AI 次數與兔兔小幫手共用，剩餘 ${left} 次。` : 'AI 次數已用完，狀況提示仍可使用。') : '';
+    const quotaText = window.LobitBot?.unlimited() ? '這台裝置不限 AI 次數。' : Number.isInteger(left) ? (left ? `AI 次數與兔兔小幫手共用，剩餘 ${left} 次。` : 'AI 次數已用完，狀況提示仍可使用。') : '';
     root.querySelectorAll('.hc-quota').forEach((el) => { el.textContent = quotaText; });
     paintLive();
     analyzeBtn.disabled = busy || left === 0;
-    analyzeBtn.textContent = busy ? '兔兔正在看照片…' : '開始 AI 檢視';
+    analyzeBtn.textContent = busy ? '兔兔正在看照片…' : left === 0 ? 'AI 次數已用完' : '開始 AI 檢視';
   }
 
   function question(part, checked, note) {
